@@ -1,53 +1,35 @@
 /* style.css - Complete with All Features - FIXED */
 
 :root {
-    /* Light Mode Colors */
-    --primary: #4361ee;
-    --secondary: #3a0ca3;
-    --success: #4cc9f0;
-    --danger: #f72585;
-    --warning: #f8961e;
-    --info: #7209b7;
-    --dark: #212529;
-    --light: #f8f9fa;
-    --gray: #6c757d;
-    --closed: #495057;
-    --door-open: #20c997;
-    --overload: #ff6b6b;
-    
-    /* Light Mode Backgrounds */
-    --bg-primary: #ffffff;
-    --bg-secondary: #f8f9fa;
-    --bg-card: #ffffff;
-    --bg-elevator: #6c757d;
-    --elevator-base: #6c757d;
-    --elevator-top: #495057;
-    --bg-building: #ffffff;
-    --text-primary: #212529;
-    --text-secondary: #6c757d;
-    --shadow-color: rgba(0, 0, 0, 0.1);
-    --border-color: #dee2e6;
-    --hover-color: rgba(0, 0, 0, 0.05);
-    
-    /* Toggle Colors */
-    --toggle-bg: #f0f0f0;
-    --toggle-ball: #ffffff;
-}
+    --primary: #3978F6;
+    --secondary: #2457C5;
+    --success: #16A36A;
+    --danger: #E5484D;
+    --warning: #E9A23B;
+    --info: #22A6C7;
+    --dark: #101827;
+    --light: #F4F7FB;
+    --gray: #718096;
+    --closed: #475467;
+    --door-open: #16A36A;
+    --overload: #E5484D;
 
-[data-theme="dark"] {
-    /* Dark Mode Colors */
-    --primary: #6c8eff;
-    --secondary: #9d4edd;
-    --success: #4cc9f0;
-    --danger: #ff6b6b;
-    --warning: #ffd166;
-    --info: #9381ff;
-    --dark: #121212;
-    --light: #2d2d2d;
-    --gray: #adb5bd;
-    --closed: #6c757d;
-    --door-open: #20c997;
-    --overload: #ff8fa3;
+    --bg-primary: #F4F7FB;
+    --bg-secondary: #EAF0F8;
+    --bg-card: #FFFFFF;
+    --bg-elevator: #34445C;
+    --elevator-base: #34445C;
+    --elevator-top: #1D2939;
+    --bg-building: #EAF0F8;
+    --text-primary: #172438;
+    --text-secondary: #64748B;
+    --shadow-color: rgba(16, 24, 39, 0.10);
+    --border-color: #DCE4EF;
+    --hover-color: rgba(57, 120, 246, 0.06);
+
+    --toggle-bg: #E2E8F0;
+    --toggle-ball: #FFFFFF;
+
     
     /* Dark Mode Backgrounds */
     --bg-primary: #121212;
@@ -84,12 +66,12 @@ body {
 }
 
 .container {
-    max-width: 1400px;
+    max-width: 1500px;
     margin: 0 auto;
     background: var(--bg-primary);
-    border-radius: 20px;
-    padding: 30px;
-    box-shadow: 0 20px 60px var(--shadow-color);
+    border-radius: 18px;
+    padding: 32px;
+    box-shadow: 0 12px 40px rgba(16, 24, 39, 0.08);
     position: relative;
 }
 
@@ -585,12 +567,17 @@ body {
 /* Card Styles */
 .card {
     background: var(--bg-card);
-    border-radius: 12px;
-    padding: 20px;
+    border-radius: 14px;
+    padding: 22px;
     margin-bottom: 20px;
-    box-shadow: 0 5px 15px var(--shadow-color);
+    box-shadow: 0 3px 12px var(--shadow-color);
     border: 1px solid var(--border-color);
-    transition: transform 0.3s;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 22px var(--shadow-color);
 }
 
 .card:hover {
@@ -1713,5 +1700,36 @@ body {
     
     .btn-control-small {
         min-width: 100%;
+    }
+}
+@media (max-width: 480px) {
+    .container {
+        padding: 15px;
+        border-radius: 10px;
+    }
+
+    .header h1 {
+        font-size: 1.5rem;
+    }
+
+    .building {
+        height: 350px;
+    }
+
+    .building-section {
+        padding: 10px;
+    }
+
+    .quick-stats {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+    }
+
+    .button-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .card {
+        padding: 15px;
     }
 }
