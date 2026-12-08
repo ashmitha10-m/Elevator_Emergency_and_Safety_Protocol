@@ -108,9 +108,24 @@ class ElevatorController {
             DOOR_CLOSING: 'DOOR_CLOSING',
             DOOR_CLOSED: 'DOOR_CLOSED',
             EMERGENCY: 'EMERGENCY',
-            OVERLOAD: 'OVERLOAD'  // Additional state for overload
+                        OVERLOAD: 'OVERLOAD'
         };
-        
+
+        // Formal transition relation for the nine-state Moore machine.
+        this.TRANSITIONS = {
+            IDLE: ['MOVING_UP', 'MOVING_DOWN', 'DOOR_OPENING', 'EMERGENCY', 'OVERLOAD'],
+            MOVING_UP: ['DOOR_OPENING', 'EMERGENCY', 'OVERLOAD'],
+            MOVING_DOWN: ['DOOR_OPENING', 'EMERGENCY', 'OVERLOAD'],
+            DOOR_OPENING: ['DOOR_OPEN', 'EMERGENCY', 'OVERLOAD'],
+            DOOR_OPEN: ['DOOR_CLOSING', 'EMERGENCY', 'OVERLOAD'],
+            DOOR_CLOSING: ['DOOR_CLOSED', 'DOOR_OPEN', 'EMERGENCY', 'OVERLOAD'],
+            DOOR_CLOSED: ['IDLE', 'MOVING_UP', 'MOVING_DOWN', 'DOOR_OPENING', 'EMERGENCY', 'OVERLOAD'],
+            EMERGENCY: ['DOOR_OPEN', 'DOOR_CLOSED'],
+            OVERLOAD: ['DOOR_OPEN', 'DOOR_CLOSED']
+        };
+
+        this.transitionAudit = [];
+
         // Initialize state
         this.currentState = this.STATES.IDLE;
         this.currentFloor = 0;
@@ -175,6 +190,7 @@ class ElevatorController {
         // Timers
         this.autoCloseTimer = null;
         this.movementTimer = null;
+        this.movementInterval = null;
         this.emergencyFlashTimer = null;
         this.statsUpdateTimer = null;
         this.uptimeTimer = null;
@@ -632,46 +648,74 @@ class ElevatorController {
     }
     
     // State transition function
-    transitionTo(newState) {
-        if (this.currentState === newState) return;
-        
-        // Calculate state duration
+        // Moore-machine transition function with explicit transition validation.
+    transitionTo(newState, options = {}) {
+        const validStates = Object.values(this.STATES);
+
+        if (!validStates.includes(newState)) {
+            this.logStateChange(`Rejected invalid state: ${newState}`);
+            return false;
+        }
+
+        if (this.currentState === newState) return true;
+
+        const fromState = this.currentState;
+        const allowed = (this.TRANSITIONS[fromState] || []).includes(newState);
+
+        const safetyOverride = options.safetyOverride === true &&
+            [this.STATES.EMERGENCY, this.STATES.OVERLOAD].includes(newState);
+
+        if (!allowed && !safetyOverride) {
+            this.transitionAudit.push({
+                from: fromState,
+                to: newState,
+                accepted: false,
+                reason: 'Transition not allowed',
+                time: new Date()
+            });
+
+            this.logStateChange(`Rejected transition: ${fromState} → ${newState}`);
+            this.showNotification(`Invalid transition: ${fromState} → ${newState}`, 'error');
+            return false;
+        }
+
         const now = new Date();
-        const stateDuration = this.currentStateStartTime ? 
-            Math.floor((now - this.currentStateStartTime) / 1000) : 0;
-        
-        // Log state change
-        this.logStateChange(`${this.currentState} → ${newState} (${stateDuration}s)`);
-        
-        // Add to timeline
+        const stateDuration = this.currentStateStartTime
+            ? Math.floor((now - this.currentStateStartTime) / 1000)
+            : 0;
+
+        this.logStateChange(`${fromState} → ${newState} (${stateDuration}s)`);
+
         this.chartData.stateTimeline.push({
-            state: this.currentState,
+            state: fromState,
             duration: stateDuration,
             endTime: now
         });
-        
-        // Update state
-        const previousState = this.currentState;
+
+        this.transitionAudit.push({
+            from: fromState,
+            to: newState,
+            accepted: true,
+            reason: options.reason || 'Normal transition',
+            time: now
+        });
+
         this.currentState = newState;
         this.currentStateStartTime = now;
-        
-        // Update statistics
+
         this.stats.stateChanges.push({
-            from: previousState,
+            from: fromState,
             to: newState,
             time: now,
             floor: this.currentFloor,
             duration: stateDuration
         });
-        
-        // Play sound effects
+
         this.playStateSound(newState);
-        
-        // Update UI
         this.updateUI();
-        
-        // Handle state-specific behavior
         this.handleStateBehavior();
+
+        return true;
     }
     
     playStateSound(state) {
@@ -692,7 +736,8 @@ class ElevatorController {
         // Clear any existing timers
         clearTimeout(this.autoCloseTimer);
         clearTimeout(this.movementTimer);
-        
+        clearInterval(this.movementInterval);
+        this.movementInterval = null;
         switch(this.currentState) {
             case this.STATES.MOVING_UP:
                 this.moveElevator('UP');
@@ -765,7 +810,7 @@ class ElevatorController {
         
         // Update floor counter during movement
         let floorsMoved = 0;
-        const interval = setInterval(() => {
+               this.movementInterval = setInterval(() => {
             if (floorsMoved < floorsToMove) {
                 floorsMoved++;
                 this.stats.floorsTraveled++;
@@ -774,9 +819,9 @@ class ElevatorController {
         
         // Arrive at floor
         this.movementTimer = setTimeout(() => {
-            clearInterval(interval);
-            this.currentFloor = this.targetFloor;
-            
+            clearInterval(this.movementInterval);
+            this.movementInterval = null;
+            this.currentFloor = this.targetFloor;   
             if (!this.emergencyActive && !this.overloadActive) {
                 this.transitionTo(this.STATES.DOOR_OPENING);
             }
@@ -1405,10 +1450,10 @@ class ElevatorController {
         // Prepare report data
         const report = {
             timestamp: now.toLocaleString(),
-            project: 'Elevator Control System - Moore Machine',
-            team: ['Huzaifa Ashrafi', 'Zaid Bhatti', 'Bilal Zaidi'],
-            instructor: 'Sir Jawwad Bhutta',
-            institution: 'Usman Institute of Technology',
+            project: 'Elevator Control System - Moore Machine Implementation',
+            team: ['Ashmitha'],
+            instructor: 'Raghunatha Reddy T G',
+            institution: 'AMC Engineering College',
             
             // Performance Data
             performance: {
@@ -1621,7 +1666,7 @@ class ElevatorController {
         doc.setFontSize(8);
         doc.setTextColor(150, 150, 150);
         doc.text('Elevator Control System - Moore Machine Implementation', 105, 285, { align: 'center' });
-        doc.text('© 2024 - Team: Huzaifa Ashrafi, Zaid Bhatti, Bilal Zaidi', 105, 290, { align: 'center' });
+        doc.text('© 2024 - Team: Ashmitha P', 105, 290, { align: 'center' });
         
         // Save the PDF
         const fileName = `elevator-report-${timestamp}.pdf`;

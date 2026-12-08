@@ -10,7 +10,7 @@
     "emmet.includeLanguages": {
         "javascript": "javascriptreact"
     },
-    "workbench.colorTheme": "Default Dark+",
+    "workbench.colorTheme": "Dark+",
     "files.exclude": {
         "**/.git": true,
         "**/.svn": true,
